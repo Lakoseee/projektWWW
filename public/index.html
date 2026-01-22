@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atlas Ryb</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+  <!-- MODAL: admin (CRUD ryb) -->
+  <div class="modal-backdrop hidden" id="adminModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="adminTitle">Panel admina – ryby</h2>
+          <p class="muted">Dodawanie / edycja / usuwanie ryb</p>
+        </div>
+        <button class="icon-btn" id="adminCloseBtn" aria-label="Zamknij">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="adminFishForm" class="form">
+          <input type="hidden" name="id" />
+
+          <label>Nazwa (wspólna)*
+            <input name="common_name" required />
+          </label>
+
+          <label>Nazwa łacińska
+            <input name="latin_name" />
+          </label>
+
+          <div class="form-row">
+            <label>Środowisko
+              <select name="environment">
+                <option value="">—</option>
+                <option value="fresh">fresh</option>
+                <option value="salt">salt</option>
+                <option value="mixed">mixed</option>
+              </select>
+            </label>
+
+            <label>Typ
+              <select name="type">
+                <option value="">—</option>
+                <option value="predatory">predatory</option>
+                <option value="other">other</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>Maks. długość (cm)
+              <input name="max_length_cm" type="number" min="0" step="1" />
+            </label>
+            <label>Maks. waga (kg)
+              <input name="max_weight_kg" type="number" min="0" step="0.01" />
+            </label>
+          </div>
+
+          <label>Opis
+            <textarea name="description" rows="3"></textarea>
+          </label>
+
+          <label>Występowanie
+            <textarea name="occurrence" rows="2"></textarea>
+          </label>
+
+          <label>Ciekawostki
+            <textarea name="curiosities" rows="2"></textarea>
+          </label>
+
+          <label>URL zdjęcia
+            <input name="image_url" />
+          </label>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+            <button class="primary-btn" type="submit">Zapisz</button>
+            <button id="adminNewBtn" class="mini-btn" type="button">Nowa ryba</button>
+            <button id="adminDeleteBtn" class="mini-btn hidden" type="button">Usuń</button>
+          </div>
+
+          <p class="muted" id="adminMsg" style="margin-top:10px;"></p>
+        </form>
+
+        <hr class="sep" />
+
+        <div class="section-head">
+          <h3>Lista ryb</h3>
+          <span class="muted">Kliknij „Edytuj”, aby załadować do formularza</span>
+        </div>
+        <div id="adminFishList" class="admin-list"></div>
+      </div>
+    </div>
+  </div>
+
+<body>
+  <header class="nav">
+    <div class="nav-left">Atlas Ryb</div>
+
+    <nav class="nav-right">
+      <a href="index.html#catalog">Katalog</a>
+      <a href="o-projekcie.html">O projekcie</a>
+      <button id="adminBtn" class="nav-button hidden" type="button">Panel admina</button>
+      <button id="authBtn" class="nav-button">Zaloguj</button>
+    </nav>
+  </header>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <section class="hero" id="catalog">
+    <div class="inner_hero">
+      <h1>Atlas ryb - odkryj głębie wód</h1>
+      <p>Przeglądaj gatunki, ich występowanie, rozmiary, rekordy i ciekawostki</p>
+    </div>
+
+    <div class="hero_search">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Szukaj po nazwie ryby (np. karp, szczupak...)"
+        autocomplete="off"
+      />
+      <button id="searchBtn">Szukaj</button>
+    </div>
+  </section>
+
+  <section class="toolbar" aria-label="Filtry">
+    <div class="filters" id="envFilters">
+      <span>Środowisko:</span>
+      <button class="filter-button active" data-env="all">Wszystkie</button>
+      <button class="filter-button" data-env="fresh">Wody słodkie</button>
+      <button class="filter-button" data-env="salt">Wody słone</button>
+    </div>
+
+    <div class="filters" id="typeFilters">
+      <span>Typ:</span>
+      <button class="filter-button active" data-type="all">Wszystkie</button>
+      <button class="filter-button" data-type="predatory">Drapieżne</button>
+      <button class="filter-button" data-type="other">Inne</button>
+    </div>
+  </section>
+
+  <!-- status/errorek -->
+  <section class="statusbar" aria-live="polite">
+    <div id="statusMsg" class="status-msg"></div>
+  </section>
+
+  <!-- Grid renderowany z JS -->
+  <section class="fish-grid" id="fishGrid" aria-label="Lista ryb"></section>
+
+  <!-- MODAL: szczegóły ryby -->
+  <div class="modal-backdrop hidden" id="fishModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="fishModal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle">Ryba</h2>
+          <p id="modalSubtitle" class="muted"></p>
+        </div>
+        <button class="icon-btn" id="modalCloseBtn" aria-label="Zamknij">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-grid">
+          <div class="modal-media">
+            <img id="modalImage" alt="" />
+            <div class="tags" id="modalTags"></div>
+          </div>
+
+          <div class="modal-info">
+            <h3>Opis</h3>
+            <p id="modalDescription" class="muted">—</p>
+
+            <div class="two-col">
+              <div>
+                <h4>Parametry</h4>
+                <ul class="kv">
+                  <li><span>Maks. długość</span><strong id="modalMaxLen">—</strong></li>
+                  <li><span>Maks. waga</span><strong id="modalMaxW">—</strong></li>
+                </ul>
+              </div>
+              <div>
+                <h4>Występowanie</h4>
+                <p id="modalOccurrence" class="muted">—</p>
+              </div>
+            </div>
+
+            <h4>Ciekawostki</h4>
+            <p id="modalCuriosities" class="muted">—</p>
+          </div>
+        </div>
+
+        <hr class="sep" />
+
+        <!-- Połowy -->
+        <div class="section-head">
+          <h3>Połowy użytkowników</h3>
+          <div class="pager">
+            <button class="mini-btn" id="catchesPrevBtn">←</button>
+            <span class="muted" id="catchesPageLabel">str. 1</span>
+            <button class="mini-btn" id="catchesNextBtn">→</button>
+          </div>
+        </div>
+
+        <div id="catchesList" class="list"></div>
+
+        <!-- Formularz dodania połowu (wymaga loginu) -->
+        <div class="card-panel">
+          <div class="section-head">
+            <h3>Dodaj własny połów</h3>
+            <span class="muted" id="catchFormHint"></span>
+          </div>
+
+          <form id="addCatchForm" class="form">
+            <div class="form-row">
+              <label>Długość (cm)
+                <input type="number" name="length_cm" min="1" required />
+              </label>
+              <label>Waga (kg)
+                <input type="number" name="weight_kg" step="0.01" min="0" />
+              </label>
+            </div>
+            <label>Miejsce połowu
+              <input type="text" name="place" minlength="2" required />
+            </label>
+            <label>Data połowu
+              <input type="date" name="catch_date" required />
+            </label>
+            <button class="primary-btn" type="submit">Dodaj połów</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: login -->
+  <div class="modal-backdrop hidden" id="loginModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal small">
+      <div class="modal-header">
+        <div>
+          <h2>Logowanie</h2>
+          <p class="muted">Zaloguj się, aby dodawać połowy i komentarze</p>
+        </div>
+        <button class="icon-btn" id="loginCloseBtn" aria-label="Zamknij">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <form id="loginForm" class="form">
+          <label>Email
+            <input type="email" name="email" required />
+          </label>
+          <label>Hasło
+            <input type="password" name="password" required minlength="6" />
+          </label>
+          <button class="primary-btn" type="submit">Zaloguj</button>
+          <p class="muted" id="loginMsg"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

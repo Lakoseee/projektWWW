@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>O projekcie – Atlas Ryb</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="nav">
+    <div class="nav-left">Atlas Ryb</div>
+
+    <nav class="nav-right">
+      <a href="index.html">Katalog</a>
+      <a href="o-projekcie.html" class="active">O projekcie</a>
+      <button id="authBtn" class="nav-button">Zaloguj</button>
+    </nav>
+  </header>
+
+  <main class="page">
+    <section class="about-card">
+      <div class="about-text">
+        <h1>O projekcie</h1>
+
+        <p>
+          <strong>Atlas Ryb</strong> to projekt zaliczeniowy z przedmiotu <strong>Techniki WWW</strong>,
+          połączony z moją pasją do <strong>wędkarstwa</strong>.
+        </p>
+
+        <p>
+          Aplikacja umożliwia przeglądanie gatunków ryb, sprawdzanie informacji o ich występowaniu,
+          parametrach oraz dodawanie połowów i komentarzy po zalogowaniu.
+        </p>
+      </div>
+
+      <div class="about-photo">
+        <img
+          src="assets/moje-zdjecie-z-ryba.jpg"
+          alt="Moje zdjęcie z rybą"
+          onerror="this.style.display='none'; this.parentElement.querySelector('.photo-fallback').classList.remove('hidden');"
+        />
+        <div class="photo-fallback hidden">
+          <div class="muted" style="padding:18px; text-align:center;">
+            Dodaj zdjęcie do: <code>public/assets/moje-zdjecie-z-ryba.jpg</code>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (async () => {
+      const btn = document.getElementById("authBtn");
+      try {
+        const res = await fetch("http://localhost:3001/api/auth/me", { credentials: "include" });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (data?.user) {
+          btn.textContent = "Wyloguj";
+          btn.addEventListener("click", async () => {
+            await fetch("http://localhost:3001/api/auth/logout", { method: "POST", credentials: "include" });
+            location.reload();
+          });
+        } else {
+          btn.textContent = "Zaloguj";
+          btn.addEventListener("click", () => location.href = "index.html");
+        }
+      } catch {
+        btn.textContent = "Zaloguj";
+        btn.addEventListener("click", () => location.href = "index.html");
+      }
+    })();
+  </script>
+
+</body>
+</html>
